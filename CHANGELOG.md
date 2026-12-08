@@ -4,6 +4,11 @@ All notable changes to kraenzle-ritter/eark-ip. Format follows [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-08
+
+### Added
+- `PackageWriter` takes a work folder (`new PackageWriter(workDir: …)`) where a ZIP is staged before it is zipped, instead of the system's temporary folder, for large packages on hosts whose `/tmp` is a small tmpfs. A missing or read-only work folder is an `EarkIpException`.
+
 ## [0.2.1] - 2026-10-22
 
 ### Added

@@ -179,6 +179,8 @@ $sip->representation('rep1', fn (RepresentationBuilder $rep) => $rep->directory(
 (new PackageWriter)->write($sip, '/out/package.zip');   // or a folder path
 ```
 
+A ZIP is first written out as a folder in the system's temporary folder, then zipped. Where that folder is small (a tmpfs) and packages are large, give a work folder on a disk with room for the whole package: `new PackageWriter(workDir: '/srv/work')`. The staging folder is removed afterwards.
+
 The writer computes sizes, SHA-256 checksums, MIME types and IDs, writes
 the package and representation METS, the structural maps and the
 schemas, and lays the package out as CSIP prescribes

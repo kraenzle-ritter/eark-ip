@@ -14,12 +14,14 @@ use KraenzleRitter\EarkIp\Tests\TestCase;
 use KraenzleRitter\EarkIp\Validation\Outcome;
 use KraenzleRitter\EarkIp\Validation\ValidationReport;
 use KraenzleRitter\EarkIp\Validation\Validator;
+use KraenzleRitter\EarkIp\Writer\Content;
 use KraenzleRitter\EarkIp\Writer\MetadataFile;
 use KraenzleRitter\EarkIp\Writer\PackageBuilder;
 use KraenzleRitter\EarkIp\Writer\PackageWriter;
 use KraenzleRitter\EarkIp\Writer\PremisBuilder;
 use KraenzleRitter\EarkIp\Writer\RepresentationBuilder;
 use KraenzleRitter\EarkIp\Writer\StringContent;
+use KraenzleRitter\EarkIp\Writer\VerifiedCopy;
 
 final class PackageWriterTest extends TestCase
 {
@@ -228,6 +230,47 @@ final class PackageWriterTest extends TestCase
         $representation = (new RepresentationBuilder('rep1'))->directory($source);
 
         $this->assertSame(['a.txt', 'letters/1901.txt'], array_keys($representation->data));
+    }
+
+    public function test_a_zip_is_staged_in_the_work_folder_given(): void
+    {
+        $work = $this->temporaryDirectory('work');
+        $seen = new class implements Content
+        {
+            public ?string $path = null;
+
+            public function writeTo(string $path): void
+            {
+                $this->path = $path;
+                VerifiedCopy::string("seen\n", $path, 'seen.txt');
+            }
+
+            public function created(): ?\DateTimeImmutable
+            {
+                return null;
+            }
+
+            public function suggestedName(): string
+            {
+                return 'seen.txt';
+            }
+        };
+        $sip = $this->sip();
+        $sip->representation('rep2', fn (RepresentationBuilder $rep) => $rep->file($seen));
+
+        $zip = (new PackageWriter(workDir: $work))->write($sip, $this->temporaryFile());
+
+        $this->assertStringStartsWith($work.'/eark-ip-', (string) $seen->path);
+        $this->assertSame(['.', '..'], scandir($work), 'the staging folder is removed');
+        $this->assertClean((new Validator)->validate($zip));
+    }
+
+    public function test_a_missing_work_folder_is_refused(): void
+    {
+        $this->expectException(EarkIpException::class);
+        $this->expectExceptionMessage('work folder');
+
+        (new PackageWriter(workDir: $this->temporaryDirectory().'/missing'))->write($this->sip(), $this->temporaryFile());
     }
 
     private function sip(): PackageBuilder

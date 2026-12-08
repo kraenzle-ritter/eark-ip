@@ -28,6 +28,11 @@ use ZipArchive;
  */
 final class PackageWriter
 {
+    /**
+     * @param  string|null  $workDir  where a ZIP is first written out as a folder; null: the system's temporary folder. Give a folder on a disk with room for the whole package where that one is small (a tmpfs).
+     */
+    public function __construct(private readonly ?string $workDir = null) {}
+
     public function write(PackageBuilder $package, string $target): string
     {
         if (str_ends_with(strtolower($target), '.zip')) {
@@ -54,7 +59,11 @@ final class PackageWriter
 
     private function writeZip(PackageBuilder $package, string $target): string
     {
-        $staging = sys_get_temp_dir().'/eark-ip-'.bin2hex(random_bytes(6));
+        $work = rtrim($this->workDir ?? sys_get_temp_dir(), '/');
+        if (! is_dir($work) || ! is_writable($work)) {
+            throw new EarkIpException("The work folder {$work} is missing or cannot be written.");
+        }
+        $staging = $work.'/eark-ip-'.bin2hex(random_bytes(6));
         $root = $staging.'/'.self::folderName($package->objId);
         try {
             $this->writeDirectory($package, $root);
